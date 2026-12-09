@@ -1,37 +1,32 @@
 # 今日は何の日スコープ
 
-その日の記念日・出来事・生まれた人・亡くなった人を、366日分まとめた個人運営のサイトです。
-データ出典: 日本語版 Wikipedia（CC BY-SA 4.0）。月1回、GitHub Actions で自動更新します。
+**👉 [サイトを開く](https://daigorou-addon.github.io/day-scope/)**
 
-公開先: https://daigorou-addon.github.io/day-scope/
+「今日は何の日？」を調べられるサイトです。1年366日分について、その日の記念日・年中行事、歴史上の出来事、その日に生まれた人・亡くなった人をまとめています。
 
-## アップロード手順
+## できること
 
-1. GitHub でリポジトリ `day-scope` を新規作成します（Public）。
-2. このフォルダ（day-scope）の中身を、リポジトリのルートにそのままアップロードします。
-3. リポジトリの Settings → Pages で、公開元を `main` ブランチのルートに設定します。
+- 開くと今日の日付が表示されます。前日・翌日ボタン、カレンダー、日付の直接指定で移動できます
+- 出来事には「○年前」が付きます
+- 六曜（大安・赤口など）、旧暦、干支も表示します（1900〜2100年分）
+- 「この日に生まれた人」と「この日に亡くなった人」はタブで切り替えて見られます
+- ダーク／ライトの表示切替ができます
 
-## 自動更新（GitHub Actions）の設定手順
+## データについて
 
-GitHub の Web アップロードでは、隠しフォルダ（`.github`）がアップロードできません。
-そのため、ワークフローは Actions タブから作成してください。
+- 出典は Wikipedia 日本語版（CC BY-SA 4.0）です。毎月1回、自動で取り直しています
+- 個人が運営する無料サイトです
 
-1. リポジトリの「Actions」タブを開きます。
-2. 「New workflow」→「set up a workflow yourself」を選びます。
-3. ファイル名を `update.yml` にして、同梱の `.github/workflows/update.yml` と
-   同じ内容を貼り付けてコミットします。
-   （このZIPの中に `.github/workflows/update.yml` が入っているので、手元で開いて
-   内容をコピーしても同じです。パソコンの設定によっては隠しフォルダが見えない
-   場合があります。）
-4. 以後は毎月1日に Wikipedia からデータを取り直し、差分がある時だけ自動で
-   コミットされます。Actions タブの「Update data」から手動実行もできます。
+## リンク
 
-## ファイル構成
+- [Daigorou-Tools](https://daigorou-addon.github.io/daigorou-tools/)
+- 開発を応援してくださる方は [Support Me](https://buymeacoffee.com/daigorou) からどうぞ
 
-- `index.html` / `terms.html` / `privacy.html` — ページ本体
-- `assets/` — 表示用 CSS・JS
-- `data/m1.json` 〜 `data/m12.json` — 月ごとの記念日データ（表示する月だけを読み込みます）
-- `data/rokuyo/` — 六曜・旧暦データ（年ごと、1900〜2100年）
-- `tools/fetch_data.py` — Wikipedia API からデータを取得するスクリプト（Actions が使用）
-- `og-image.png` — SNS 共有用の画像
-- `favicon.svg` / `favicon-32.png` / `apple-touch-icon.png` — ファビコン
+Copyright (C) daigorou-tools. All rights reserved.
+
+---
+
+## 運用メモ
+
+- GitHub Pages で公開しています。データは `data/` 配下の JSON（出来事などは月別、六曜は年別）です
+- 自動更新は Actions の「Update data」が毎月1日に実行され、差分がある時だけコミットします
