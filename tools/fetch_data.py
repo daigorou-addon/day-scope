@@ -6,9 +6,9 @@
 日本語版 Wikipedia の MediaWiki API から 366 日分の日付ページ
 （「1月1日」〜「12月31日」、うるう日「2月29日」を含む）を取得し、
 「記念日・年中行事」「できごと」「誕生日」「忌日」セクションを抽出して
-data/days.json と dataset.js（file:// プレビュー用）を生成する。
+data/m1.json 〜 data/m12.json（月ごとのデータ）を生成する。
 
-あわせて六曜・旧暦を data/rokuyo.json に生成する（sxtwl が必要。
+あわせて六曜・旧暦を data/rokuyo/YYYY.json（年ごと、1900〜2100年）に生成する（sxtwl が必要。
 計算式 (旧暦月 + 旧暦日) % 6 は 2026年1月・12月の全日について
 実在の暦サイト2件と全件一致を確認済み）。
 
@@ -105,7 +105,12 @@ def clean_text(text):
         parts = inner.split("|")
         return parts[-1] if len(parts) > 1 else parts[0]
 
-    t = re.sub(r"\[\[([^\[\]]+)\]\]", link_repl, t)
+    # 入れ子のリンク（ファイル画像のキャプション内リンクなど）は、内側から順に外す
+    while True:
+        t2 = re.sub(r"\[\[([^\[\]]+)\]\]", link_repl, t)
+        if t2 == t:
+            break
+        t = t2
     t = re.sub(r"\[https?://[^\s\]]+\s+([^\]]+)\]", r"\1", t)
     t = re.sub(r"\[https?://[^\s\]]+\]", "", t)
     t = t.replace("'''", "").replace("''", "")
@@ -172,7 +177,8 @@ def extract_items(wikitext):
 
 # ---------- 年の取り出し ----------
 
-YEAR_HEAD_RE = re.compile(r"^(紀元前)?\s*(\d{1,4})\s*年")
+# 「YYYY年」。Wikipedia 側の表記ゆれ（「1970 - …」「2011円 - …」）も年として拾う
+YEAR_HEAD_RE = re.compile(r"^(紀元前)?\s*(\d{1,4})\s*(?:年|円(?=\s*[-–—])|(?=\s*[-–—]))")
 SEP_RE = re.compile(r"^[\s\-–—:：・,、]+")
 
 
@@ -196,7 +202,10 @@ def parse_events(texts):
     out = []
     for t in texts:
         year, rest = parse_year_head(t)
-        out.append({"year": year, "text": rest if year is not None else t})
+        text = rest if year is not None else t
+        if not text.strip():
+            continue  # 本文が空の項目は載せない
+        out.append({"year": year, "text": text})
     return out
 
 
@@ -209,8 +218,10 @@ def parse_births(texts):
              or re.search(r"(\d{1,4})\s*年(?:没|逝去)", t))
         if m:
             death = int(m.group(1))
-        out.append({"year": year, "death": death,
-                    "text": rest if year is not None else t})
+        text = rest if year is not None else t
+        if not text.strip():
+            continue
+        out.append({"year": year, "death": death, "text": text})
     return out
 
 
@@ -223,15 +234,21 @@ def parse_deaths(texts):
              or re.search(r"(\d{1,4})\s*年生", t))
         if m:
             birth = int(m.group(1))
-        out.append({"year": year, "birth": birth,
-                    "text": rest if year is not None else t})
+        text = rest if year is not None else t
+        if not text.strip():
+            continue
+        out.append({"year": year, "birth": birth, "text": text})
     return out
 
 
 # ---------- 六曜・旧暦 ----------
 
+ROKUYO_FIRST_YEAR = 1900
+ROKUYO_LAST_YEAR = 2100
+
+
 def build_rokuyo():
-    """実行年の前年1月1日〜翌々年12月31日の六曜・旧暦を返す。
+    """{年: {"YYYY-MM-DD": {"rokuyo", "lunar"}}} を返す（1900〜2100年）。
     sxtwl が無い環境では空 dict（六曜は表示しない）。"""
     try:
         import sxtwl
@@ -239,13 +256,12 @@ def build_rokuyo():
         print("sxtwl が無いため六曜データは生成しません", file=sys.stderr)
         return {}
     out = {}
-    today = date.today()
-    d = date(today.year - 1, 1, 1)
-    end = date(today.year + 2, 12, 31)
+    d = date(ROKUYO_FIRST_YEAR, 1, 1)
+    end = date(ROKUYO_LAST_YEAR, 12, 31)
     while d <= end:
         lunar = sxtwl.fromSolar(d.year, d.month, d.day)
         lm, ld = lunar.getLunarMonth(), lunar.getLunarDay()
-        out[d.isoformat()] = {
+        out.setdefault(d.year, {})[d.isoformat()] = {
             "rokuyo": ROKUYO_NAMES[(lm + ld) % 6],
             "lunar": f"{lm}月{ld}日",
         }
@@ -276,27 +292,28 @@ def main():
                 "deaths": parse_deaths(raw["deaths"]),
             }
 
-    payload = {"generated": date.today().isoformat(), "days": days}
     rokuyo = build_rokuyo()
 
     data_dir = ROOT / "data"
     data_dir.mkdir(parents=True, exist_ok=True)
-    (data_dir / "days.json").write_text(
-        json.dumps(payload, ensure_ascii=False, separators=(",", ":")),
-        encoding="utf-8")
-    (data_dir / "rokuyo.json").write_text(
-        json.dumps(rokuyo, ensure_ascii=False, separators=(",", ":")),
-        encoding="utf-8")
-    with open(ROOT / "dataset.js", "w", encoding="utf-8") as f:
-        f.write("var DAYSCOPE_DAYS = ")
-        f.write(json.dumps(payload, ensure_ascii=False))
-        f.write(";\nvar DAYSCOPE_ROKUYO = ")
-        f.write(json.dumps(rokuyo, ensure_ascii=False))
-        f.write(";\n")
+    # 表示は1日分だけなので、月ごとのファイルに分けて必要な月だけ読み込めるようにする
+    for month in range(1, 13):
+        part = {f"{month}-{day}": days[f"{month}-{day}"]
+                for day in range(1, MONTH_DAYS[month - 1] + 1)}
+        (data_dir / f"m{month}.json").write_text(
+            json.dumps(part, ensure_ascii=False, separators=(",", ":")),
+            encoding="utf-8")
+    if rokuyo:
+        rk_dir = data_dir / "rokuyo"
+        rk_dir.mkdir(parents=True, exist_ok=True)
+        for year, part in rokuyo.items():
+            (rk_dir / f"{year}.json").write_text(
+                json.dumps(part, ensure_ascii=False, separators=(",", ":")),
+                encoding="utf-8")
 
     totals = {k: sum(len(v[k]) for v in days.values())
               for k in ("events", "anniversaries", "births", "deaths")}
-    print(f"完了: {len(days)} 日分 / {totals} / 六曜 {len(rokuyo)} 日分")
+    print(f"完了: {len(days)} 日分 / {totals} / 六曜 {len(rokuyo)} 年分")
 
 
 if __name__ == "__main__":

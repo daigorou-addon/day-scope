@@ -3,7 +3,7 @@
   "use strict";
   var DOW = ["日", "月", "火", "水", "木", "金", "土"];
   var ZODIAC = ["子", "丑", "寅", "卯", "辰", "巳", "午", "未", "申", "酉", "戌", "亥"];
-  var DAYS = null, ROKUYO = {};
+  var CACHE = {}, ROKUYO = {};  /* ROKUYO は年ごと {年: {日付: ...}} */
 
   /* テーマ切替（MLB/Sumo と同じ方式：今のテーマのマークを出す） */
   var themeBtn = document.getElementById("themeBtn");
@@ -25,24 +25,26 @@
     });
   }
 
-  function loadData() {
-    return Promise.all([
-      fetch("data/days.json").then(function (r) { if (!r.ok) throw 0; return r.json(); }),
-      fetch("data/rokuyo.json").then(function (r) { return r.ok ? r.json() : {}; })
-        .catch(function () { return {}; })
-    ]).catch(function () {
-      /* file:// では fetch が使えないため dataset.js を読み込む */
-      return new Promise(function (resolve, reject) {
-        var s = document.createElement("script");
-        s.src = "dataset.js";
-        s.onload = function () {
-          if (window.DAYSCOPE_DAYS) resolve([window.DAYSCOPE_DAYS, window.DAYSCOPE_ROKUYO || {}]);
-          else reject(new Error("dataset.js にデータが含まれていません"));
-        };
-        s.onerror = function () { reject(new Error("dataset.js の読み込みに失敗しました")); };
-        document.head.appendChild(s);
-      });
-    });
+  /* 表示する月のデータだけを読み込む（data/m1.json 〜 m12.json） */
+  function loadMonth(m) {
+    if (CACHE[m]) return Promise.resolve(CACHE[m]);
+    return fetch("data/m" + m + ".json").then(function (r) {
+      if (!r.ok) throw new Error("data/m" + m + ".json の読み込みに失敗しました");
+      return r.json();
+    }).then(function (j) { CACHE[m] = j; return j; });
+  }
+
+  /* 六曜・旧暦は年ごとのファイル（data/rokuyo/YYYY.json）。無い年は空のまま */
+  function loadRokuyo(y) {
+    if (ROKUYO[y]) return Promise.resolve(ROKUYO[y]);
+    return fetch("data/rokuyo/" + y + ".json")
+      .then(function (r) { return r.ok ? r.json() : {}; })
+      .catch(function () { return {}; })
+      .then(function (j) { ROKUYO[y] = j; return j; });
+  }
+
+  function isLeap(y) {
+    return (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
   }
 
   function yearLabel(y) {
@@ -68,7 +70,7 @@
 
   function show(month, day, year) {
     var key = month + "-" + day;
-    var data = (DAYS.days || {})[key];
+    var data = (CACHE[month] || {})[key];
     var title = document.getElementById("dateTitle");
     var meta = document.getElementById("dateMeta");
     if (!data) {
@@ -88,7 +90,7 @@
 
     var parts = [];
     var iso = year + "-" + ("0" + month).slice(-2) + "-" + ("0" + day).slice(-2);
-    var rk = ROKUYO[iso];
+    var rk = (ROKUYO[year] || {})[iso];
     if (rk) {
       parts.push('六曜: <span class="rokuyo">' + esc(rk.rokuyo) + "</span>");
       parts.push("旧暦" + esc(rk.lunar));
@@ -123,6 +125,17 @@
     history.replaceState(null, "", url);
     document.title = month + "月" + day + "日は何の日？｜今日は何の日スコープ";
   }
+
+  /* 誕生日・忌日のタブ切り替え */
+  function selectTab(which) {
+    var births = which === "births";
+    document.getElementById("tabBirths").setAttribute("aria-selected", births ? "true" : "false");
+    document.getElementById("tabDeaths").setAttribute("aria-selected", births ? "false" : "true");
+    document.getElementById("birthsCard").hidden = !births;
+    document.getElementById("deathsCard").hidden = births;
+  }
+  document.getElementById("tabBirths").addEventListener("click", function () { selectTab("births"); });
+  document.getElementById("tabDeaths").addEventListener("click", function () { selectTab("deaths"); });
 
   var cur = null;
   var calY = null, calM = null; /* カレンダーが表示している月 */
@@ -172,11 +185,22 @@
   document.getElementById("calNext").addEventListener("click", function () { shiftMonth(1); });
 
   function go(month, day, year) {
-    cur = { m: month, d: day, y: year };
+    /* 平年に2月29日が指定されたら、次のうるう年にする */
+    if (month === 2 && day === 29) {
+      while (!isLeap(year)) year++;
+    }
+    var me = { m: month, d: day, y: year };
+    cur = me;
     calY = year;
     calM = month;
-    show(month, day, year);
     renderCalendar();
+    return Promise.all([loadMonth(month), loadRokuyo(year)]).then(function () {
+      if (cur === me) show(month, day, year);
+    }).catch(function (e) {
+      if (cur === me) {
+        document.getElementById("dateMeta").textContent = "データの読み込みに失敗しました: " + e.message;
+      }
+    });
   }
   function shift(days) {
     var base = new Date(cur.y, cur.m - 1, cur.d);
@@ -196,20 +220,22 @@
     go(parseInt(p[1], 10), parseInt(p[2], 10), parseInt(p[0], 10));
   });
 
-  loadData().then(function (res) {
-    DAYS = res[0];
-    ROKUYO = res[1] || {};
+  (function () {
     var now = new Date();
     var m = now.getMonth() + 1, d = now.getDate(), y = now.getFullYear();
     var q = new URLSearchParams(window.location.search).get("d");
-    if (q) {
-      var mm = q.match(/^(\d{1,2})-(\d{1,2})$/);
-      if (mm && DAYS.days[parseInt(mm[1], 10) + "-" + parseInt(mm[2], 10)]) {
-        m = parseInt(mm[1], 10); d = parseInt(mm[2], 10);
+    var mm = q && q.match(/^(\d{1,2})-(\d{1,2})$/);
+    if (mm) {
+      var qm = parseInt(mm[1], 10), qd = parseInt(mm[2], 10);
+      if (qm >= 1 && qm <= 12) {
+        return loadMonth(qm).then(function (data) {
+          if (data[qm + "-" + qd]) { m = qm; d = qd; }
+          return go(m, d, y);
+        });
       }
     }
-    go(m, d, y);
-  }).catch(function (e) {
+    return go(m, d, y);
+  })().catch(function (e) {
     document.getElementById("dateMeta").textContent = "データの読み込みに失敗しました: " + e.message;
   });
 })();

@@ -8,9 +8,7 @@
 ## アップロード手順
 
 1. GitHub でリポジトリ `day-scope` を新規作成します（Public）。
-2. このフォルダ（dayscope）の中身を、リポジトリのルートにそのままアップロードします。
-   - 本番版は `data/days.json` を読み込んで表示します。パソコン上で直接開いた
-     （file://）場合は `dataset.js` から読み込むので、そのまま表示確認もできます。
+2. このフォルダ（day-scope）の中身を、リポジトリのルートにそのままアップロードします。
 3. リポジトリの Settings → Pages で、公開元を `main` ブランチのルートに設定します。
 
 ## 自動更新（GitHub Actions）の設定手順
@@ -32,8 +30,8 @@ GitHub の Web アップロードでは、隠しフォルダ（`.github`）が�
 
 - `index.html` / `terms.html` / `privacy.html` — ページ本体
 - `assets/` — 表示用 CSS・JS
-- `data/days.json` / `data/rokuyo.json` — 記念日データと六曜データ
-- `dataset.js` — file:// で開いた時用のデータ（内容は data/ と同じ。自動更新で一緒に更新されます）
+- `data/m1.json` 〜 `data/m12.json` — 月ごとの記念日データ（表示する月だけを読み込みます）
+- `data/rokuyo/` — 六曜・旧暦データ（年ごと、1900〜2100年）
 - `tools/fetch_data.py` — Wikipedia API からデータを取得するスクリプト（Actions が使用）
 - `og-image.png` — SNS 共有用の画像
 - `favicon.svg` / `favicon-32.png` / `apple-touch-icon.png` — ファビコン

@@ -69,11 +69,12 @@
       <h2>この日の出来事</h2>
       <div class="card" id="eventsCard"><div class="empty">読み込み中…</div></div>
 
-      <h2>この日に生まれた人</h2>
+      <div class="tabs" role="tablist">
+        <button type="button" role="tab" id="tabBirths" aria-selected="true">この日に生まれた人</button>
+        <button type="button" role="tab" id="tabDeaths" aria-selected="false">この日に亡くなった人</button>
+      </div>
       <div class="card" id="birthsCard"><div class="empty">読み込み中…</div></div>
-
-      <h2>この日に亡くなった人</h2>
-      <div class="card" id="deathsCard"><div class="empty">読み込み中…</div></div>
+      <div class="card" id="deathsCard" hidden><div class="empty">読み込み中…</div></div>
     </div>
   </div>
   </div>
