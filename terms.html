@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="ja" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="canonical" href="https://daigorou-addon.github.io/day-scope/terms.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="今日は何の日スコープ">
+<meta property="og:title" content="利用規約｜今日は何の日スコープ">
+<meta property="og:description" content="その日が何の記念日で、どんな出来事があり、誰が生まれて誰が亡くなった日か。366日すべての「今日は何の日」をまとめた個人運営のサイト。">
+<meta property="og:url" content="https://daigorou-addon.github.io/day-scope/terms.html">
+<meta property="og:image" content="https://daigorou-addon.github.io/day-scope/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="ja_JP">
+<meta name="twitter:card" content="summary_large_image">
+<title>利用規約｜今日は何の日スコープ</title>
+<script>(function(){var t="dark";try{t=localStorage.getItem("dayscope_theme")||"dark";}catch(e){}document.documentElement.setAttribute("data-theme",t);})();</script>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="site">
+  <div class="header-in">
+    <a class="logo" href="index.html">今日は何の日<span>スコープ</span></a>
+    <div class="head-btns">
+      <a class="tools-btn" href="https://daigorou-addon.github.io/daigorou-tools/" target="_blank" rel="noopener">Daigorou-Tools</a>
+      <button id="themeBtn" type="button" aria-label="Theme">☾</button>
+    </div>
+  </div>
+</header>
+<main>
+  <h1>利用規約</h1>
+  <div class="card">
+    <p>「今日は何の日スコープ」（以下「本サイト」）は、個人が運営する非公式の情報サイトです。本サイトを利用した時点で、本規約に同意したものとみなします。</p>
+    <h2>データについて</h2>
+    <p>本サイトに掲載している記念日・出来事・人物の情報は、日本語版 Wikipedia の各日付ページをもとに作成しています。文章の出典は Wikipedia で、ライセンスは CC BY-SA 4.0 です。内容の正確性については保証しません。正確な情報は出典元でご確認ください。</p>
+    <h2>免責事項</h2>
+    <p>本サイトの情報を利用したことによって生じたいかなる損害についても、運営者は責任を負いません。掲載内容は予告なく変更・削除することがあります。</p>
+    <h2>著作権</h2>
+    <p>本サイトのデザイン・プログラムの著作権は運営者に帰属します。掲載データのうち Wikipedia 由来の文章については、CC BY-SA 4.0 に従ってご利用ください。</p>
+  </div>
+</main>
+<footer class="site">
+  <div class="footer-in">
+    <div class="foot-btns">
+      <a href="https://buymeacoffee.com/daigorou" target="_blank" rel="noopener">SupportMe</a>
+    </div>
+    <p class="foot-text">出典: <a href="https://ja.wikipedia.org/" target="_blank" rel="noopener">Wikipedia</a>（<a href="https://creativecommons.org/licenses/by-sa/4.0/deed.ja" target="_blank" rel="noopener">CC BY-SA 4.0</a>）</p>
+    <p class="foot-text"><a href="terms.html">利用規約</a> · <a href="privacy.html">プライバシーポリシー</a> · <a href="https://daigorou-addon.github.io/daigorou-tools/" target="_blank" rel="noopener">Daigorou-Tools</a></p>
+    <p class="copyright">Copyright (C) daigorou-tools. All rights reserved.</p>
+  </div>
+</footer>
+<script>
+document.getElementById("themeBtn").addEventListener("click", function () {
+  var th = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+  document.documentElement.setAttribute("data-theme", th);
+  try { localStorage.setItem("dayscope_theme", th); } catch (e) {}
+  this.textContent = th === "dark" ? "☾" : "☀";
+});
+document.getElementById("themeBtn").textContent =
+  document.documentElement.getAttribute("data-theme") === "dark" ? "☾" : "☀";
+</script>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "6a339323ff21419cac1e2be581c12be9"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

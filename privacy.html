@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="ja" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="canonical" href="https://daigorou-addon.github.io/day-scope/privacy.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="今日は何の日スコープ">
+<meta property="og:title" content="プライバシーポリシー｜今日は何の日スコープ">
+<meta property="og:description" content="その日が何の記念日で、どんな出来事があり、誰が生まれて誰が亡くなった日か。366日すべての「今日は何の日」をまとめた個人運営のサイト。">
+<meta property="og:url" content="https://daigorou-addon.github.io/day-scope/privacy.html">
+<meta property="og:image" content="https://daigorou-addon.github.io/day-scope/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="ja_JP">
+<meta name="twitter:card" content="summary_large_image">
+<title>プライバシーポリシー｜今日は何の日スコープ</title>
+<script>(function(){var t="dark";try{t=localStorage.getItem("dayscope_theme")||"dark";}catch(e){}document.documentElement.setAttribute("data-theme",t);})();</script>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="site">
+  <div class="header-in">
+    <a class="logo" href="index.html">今日は何の日<span>スコープ</span></a>
+    <div class="head-btns">
+      <a class="tools-btn" href="https://daigorou-addon.github.io/daigorou-tools/" target="_blank" rel="noopener">Daigorou-Tools</a>
+      <button id="themeBtn" type="button" aria-label="Theme">☾</button>
+    </div>
+  </div>
+</header>
+<main>
+  <h1>プライバシーポリシー</h1>
+  <div class="card">
+    <h2>個人情報の収集について</h2>
+    <p>本サイトは、利用者の個人情報を収集しません。会員登録やお問い合わせフォームもありません。</p>
+    <h2>ブラウザへの保存について</h2>
+    <p>テーマ（ダーク／ライト）の選択だけを、お使いのブラウザの localStorage に保存します。これは表示設定のためだけに使われ、外部に送信されることはありません。トラッキング目的のクッキーは使用しません。</p>
+    <h2>アクセス解析について</h2>
+    <p>アクセス解析として Cloudflare Web Analytics を利用しています。Cookie は使用せず、個人を特定しない統計情報（閲覧ページ、参照元、国・地域、ブラウザの種類など）のみを取得します。</p>
+    <h2>外部リンクについて</h2>
+    <p>本サイトには外部サイトへのリンクが含まれます。リンク先での個人情報の取り扱いについては、各サイトのポリシーをご確認ください。</p>
+  </div>
+</main>
+<footer class="site">
+  <div class="footer-in">
+    <div class="foot-btns">
+      <a href="https://buymeacoffee.com/daigorou" target="_blank" rel="noopener">SupportMe</a>
+    </div>
+    <p class="foot-text">出典: <a href="https://ja.wikipedia.org/" target="_blank" rel="noopener">Wikipedia</a>（<a href="https://creativecommons.org/licenses/by-sa/4.0/deed.ja" target="_blank" rel="noopener">CC BY-SA 4.0</a>）</p>
+    <p class="foot-text"><a href="terms.html">利用規約</a> · <a href="privacy.html">プライバシーポリシー</a> · <a href="https://daigorou-addon.github.io/daigorou-tools/" target="_blank" rel="noopener">Daigorou-Tools</a></p>
+    <p class="copyright">Copyright (C) daigorou-tools. All rights reserved.</p>
+  </div>
+</footer>
+<script>
+document.getElementById("themeBtn").addEventListener("click", function () {
+  var th = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+  document.documentElement.setAttribute("data-theme", th);
+  try { localStorage.setItem("dayscope_theme", th); } catch (e) {}
+  this.textContent = th === "dark" ? "☾" : "☀";
+});
+document.getElementById("themeBtn").textContent =
+  document.documentElement.getAttribute("data-theme") === "dark" ? "☾" : "☀";
+</script>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "6a339323ff21419cac1e2be581c12be9"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>
