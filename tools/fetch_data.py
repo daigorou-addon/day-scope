@@ -8,7 +8,7 @@
 「記念日・年中行事」「できごと」「誕生日」「忌日」セクションを抽出して
 data/m1.json 〜 data/m12.json（月ごとのデータ）を生成する。
 
-あわせて六曜・旧暦を data/rokuyo/YYYY.json（年ごと、1900〜2100年）に生成する（sxtwl が必要。
+あわせて六曜・旧暦を data/rokuyo/YYYY.json（10年ごと: 1900.json〜2100.json）に生成する（sxtwl が必要。
 計算式 (旧暦月 + 旧暦日) % 6 は 2026年1月・12月の全日について
 実在の暦サイト2件と全件一致を確認済み）。
 
@@ -247,26 +247,100 @@ ROKUYO_FIRST_YEAR = 1900
 ROKUYO_LAST_YEAR = 2100
 
 
+def build_lunar_jst(y0, y1):
+    """旧暦（日本時間）。国立天文台の暦と同じ考え方で計算する。
+    ・月初 = 朔（新月）を含む日本時間の日
+    ・冬至を含む月が11月。そこから順に数え、中気を含まない月が閏月（直前の月と同じ番号）
+    ・規則で閏月が決まらない区間（2033年問題）だけは、中国式（sxtwl）の月番号で代用する
+    （sxtwl は中国時間で朔・節気を判定し、閏月の位置も日本と食い違う年があるため、そのままは使えない）"""
+    import bisect
+    import sxtwl
+    import astronomy
+    from datetime import timezone
+    jst = timezone(timedelta(hours=9))
+
+    def jd(t):
+        return t.Utc().replace(tzinfo=timezone.utc).astimezone(jst).date()
+
+    chu = []
+    for y in range(y0 - 1, y1 + 3):
+        t0 = astronomy.Time.Make(y, 1, 1, 0, 0, 0)
+        for lon in range(0, 360, 30):
+            d = jd(astronomy.SearchSunLongitude(lon, t0, 366))
+            if d.year == y:
+                chu.append((d, lon))
+    chu.sort()
+    t = astronomy.Time.Make(y0 - 1, 10, 1, 0, 0, 0)
+    starts = []
+    while True:
+        t = astronomy.SearchMoonPhase(0, t, 40)
+        d = jd(t)
+        if d.year > y1 + 2:
+            break
+        starts.append(d)
+        t = t.AddDays(20)
+    has = [[lon for d, lon in chu if starts[i] <= d < starts[i + 1]] for i in range(len(starts) - 1)]
+    wint = [i for i, ls in enumerate(has) if 270 in ls]
+    nums = [0] * len(starts)
+    for k in range(len(wint) - 1):
+        i, j = wint[k], wint[k + 1]
+        nolead = [m for m in range(i + 1, j) if not has[m]]
+        ok = (j - i == 12 and not nolead) or (j - i == 13 and len(nolead) == 1)
+        n = 11
+        for m in range(i, j):
+            if m > i:
+                if ok and not has[m]:
+                    pass
+                elif ok:
+                    n = n % 12 + 1
+                else:
+                    q = starts[m] + timedelta(days=5)
+                    n = sxtwl.fromSolar(q.year, q.month, q.day).getLunarMonth()
+                    nums[m] = n
+                    continue
+            nums[m] = n
+
+    def lunar(d):
+        i = bisect.bisect_right(starts, d) - 1
+        return nums[i], (d - starts[i]).days + 1
+    return lunar
+
+
 def build_rokuyo():
     """{年: {"YYYY-MM-DD": {"rokuyo", "lunar"}}} を返す（1900〜2100年）。
-    sxtwl が無い環境では空 dict（六曜は表示しない）。"""
+    sxtwl / astronomy-engine が無い環境では空 dict（六曜は表示しない）。"""
     try:
-        import sxtwl
+        lunar = build_lunar_jst(ROKUYO_FIRST_YEAR, ROKUYO_LAST_YEAR)
     except ImportError:
-        print("sxtwl が無いため六曜データは生成しません", file=sys.stderr)
+        print("sxtwl / astronomy-engine が無いため六曜データは生成しません", file=sys.stderr)
         return {}
     out = {}
     d = date(ROKUYO_FIRST_YEAR, 1, 1)
     end = date(ROKUYO_LAST_YEAR, 12, 31)
     while d <= end:
-        lunar = sxtwl.fromSolar(d.year, d.month, d.day)
-        lm, ld = lunar.getLunarMonth(), lunar.getLunarDay()
+        lm, ld = lunar(d)
         out.setdefault(d.year, {})[d.isoformat()] = {
             "rokuyo": ROKUYO_NAMES[(lm + ld) % 6],
             "lunar": f"{lm}月{ld}日",
         }
         d += timedelta(days=1)
     return out
+
+
+def write_rokuyo(rokuyo, rk_dir):
+    """六曜を10年ごとのファイル（YYYY.json = YYYY〜YYYY+9年）に書き出す。
+    以前の形式（年ごとのファイル）が残っていれば、ここで自動的に消す。"""
+    rk_dir.mkdir(parents=True, exist_ok=True)
+    groups = {}
+    for year, part in rokuyo.items():
+        groups.setdefault(year // 10 * 10, {}).update(part)
+    for dec, part in groups.items():
+        (rk_dir / f"{dec}.json").write_text(
+            json.dumps(part, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    keep = {f"{dec}.json" for dec in groups}
+    for f in rk_dir.glob("*.json"):
+        if f.name not in keep:
+            f.unlink()
 
 
 def main():
@@ -304,12 +378,7 @@ def main():
             json.dumps(part, ensure_ascii=False, separators=(",", ":")),
             encoding="utf-8")
     if rokuyo:
-        rk_dir = data_dir / "rokuyo"
-        rk_dir.mkdir(parents=True, exist_ok=True)
-        for year, part in rokuyo.items():
-            (rk_dir / f"{year}.json").write_text(
-                json.dumps(part, ensure_ascii=False, separators=(",", ":")),
-                encoding="utf-8")
+        write_rokuyo(rokuyo, data_dir / "rokuyo")
 
     totals = {k: sum(len(v[k]) for v in days.values())
               for k in ("events", "anniversaries", "births", "deaths")}

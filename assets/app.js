@@ -3,7 +3,7 @@
   "use strict";
   var DOW = ["日", "月", "火", "水", "木", "金", "土"];
   var ZODIAC = ["子", "丑", "寅", "卯", "辰", "巳", "午", "未", "申", "酉", "戌", "亥"];
-  var CACHE = {}, ROKUYO = {};  /* ROKUYO は年ごと {年: {日付: ...}} */
+  var CACHE = {}, ROKUYO = {};  /* ROKUYO は10年ごと {10年の先頭年: {日付: ...}} */
 
   /* テーマ切替（MLB/Sumo と同じ方式：今のテーマのマークを出す） */
   var themeBtn = document.getElementById("themeBtn");
@@ -34,13 +34,14 @@
     }).then(function (j) { CACHE[m] = j; return j; });
   }
 
-  /* 六曜・旧暦は年ごとのファイル（data/rokuyo/YYYY.json）。無い年は空のまま */
+  /* 六曜・旧暦は10年ごとのファイル（data/rokuyo/YYYY0.json）。無い年代は空のまま */
   function loadRokuyo(y) {
-    if (ROKUYO[y]) return Promise.resolve(ROKUYO[y]);
-    return fetch("data/rokuyo/" + y + ".json")
+    var dec = Math.floor(y / 10) * 10;
+    if (ROKUYO[dec]) return Promise.resolve(ROKUYO[dec]);
+    return fetch("data/rokuyo/" + dec + ".json")
       .then(function (r) { return r.ok ? r.json() : {}; })
       .catch(function () { return {}; })
-      .then(function (j) { ROKUYO[y] = j; return j; });
+      .then(function (d) { ROKUYO[dec] = d; return d; });
   }
 
   function isLeap(y) {
@@ -90,7 +91,7 @@
 
     var parts = [];
     var iso = year + "-" + ("0" + month).slice(-2) + "-" + ("0" + day).slice(-2);
-    var rk = (ROKUYO[year] || {})[iso];
+    var rk = (ROKUYO[Math.floor(year / 10) * 10] || {})[iso];
     if (rk) {
       parts.push('六曜: <span class="rokuyo">' + esc(rk.rokuyo) + "</span>");
       parts.push("旧暦" + esc(rk.lunar));
