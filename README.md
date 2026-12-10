@@ -1,37 +1,47 @@
-# 今日は何の日スコープ
+# 今日は何の日スコープ / DayScope
 
-その日の記念日・出来事・生まれた人・亡くなった人を、366日分まとめた個人運営のサイトです。
-データ出典: 日本語版 Wikipedia（CC BY-SA 4.0）。月1回、GitHub Actions で自動更新します。
+https://daigorou-addon.github.io/day-scope/
 
-公開先: https://daigorou-addon.github.io/day-scope/
+## どんなサイトか
 
-## アップロード手順
+日付を選ぶと、その日にまつわる記念日・出来事・人物がまとめて分かるサイトです。
+1年分（366日）のデータを収録しています。開くとまず「今日」が表示されます。
 
-1. GitHub でリポジトリ `day-scope` を新規作成します（Public）。
-2. このフォルダ（day-scope）の中身を、リポジトリのルートにそのままアップロードします。
-3. リポジトリの Settings → Pages で、公開元を `main` ブランチのルートに設定します。
+## 機能
 
-## 自動更新（GitHub Actions）の設定手順
+- **記念日・年中行事**：その日が何の記念日かを表示
+- **この日の出来事**：歴史上の出来事を年代順に表示し、それぞれに「○年前」の表示つき
+- **この日に生まれた人／亡くなった人**：タブで切り替えて表示
+- **六曜・旧暦**：日付の横にその日の六曜と旧暦を表示（1900〜2100年分を収録）
+- **日付の移動**：前日・翌日ボタン、日付の直接指定、カレンダーからの選択に対応
+- **テーマ切り替え**：ダーク／ライトを切り替え可能（選択はブラウザに保存）
+- **自動更新**：データは毎月1回、日本語版 Wikipedia から自動で取り直しています
 
-GitHub の Web アップロードでは、隠しフォルダ（`.github`）がアップロードできません。
-そのため、ワークフローは Actions タブから作成してください。
+利用は無料、登録は不要です。
 
-1. リポジトリの「Actions」タブを開きます。
-2. 「New workflow」→「set up a workflow yourself」を選びます。
-3. ファイル名を `update.yml` にして、同梱の `.github/workflows/update.yml` と
-   同じ内容を貼り付けてコミットします。
-   （このZIPの中に `.github/workflows/update.yml` が入っているので、手元で開いて
-   内容をコピーしても同じです。パソコンの設定によっては隠しフォルダが見えない
-   場合があります。）
-4. 以後は毎月1日に Wikipedia からデータを取り直し、差分がある時だけ自動で
-   コミットされます。Actions タブの「Update data」から手動実行もできます。
+データ出典： 日本語版 Wikipedia（CC BY-SA 4.0）
 
-## ファイル構成
+---
 
-- `index.html` / `terms.html` / `privacy.html` — ページ本体
-- `assets/` — 表示用 CSS・JS
-- `data/m1.json` 〜 `data/m12.json` — 月ごとの記念日データ（表示する月だけを読み込みます）
-- `data/rokuyo/` — 六曜・旧暦データ（10年ごと、1900〜2100年）
-- `tools/fetch_data.py` — Wikipedia API からデータを取得するスクリプト（Actions が使用）
-- `og-image.png` — SNS 共有用の画像
-- `favicon.svg` / `favicon-32.png` / `apple-touch-icon.png` — ファビコン
+## About this site
+
+Pick a date and see its anniversaries, historical events, and notable people — all in one place.
+The site covers all 366 days of the year and opens on today.
+
+## Features
+
+- **Anniversaries & observances** for the selected day
+- **Events on this day**: historical events in chronological order, each labeled with how many years ago it happened
+- **Born / died on this day**: switchable tabs
+- **Rokuyo & lunar calendar** shown next to the date (data covers 1900–2100)
+- **Easy navigation**: previous/next day buttons, a date picker, and a monthly calendar
+- **Dark / light theme** toggle, saved in your browser
+- **Monthly auto-update**: data is refreshed from the Japanese Wikipedia on the 1st of each month
+
+Free to use, no sign-up required.
+
+Data source: Japanese Wikipedia (CC BY-SA 4.0)
+
+---
+
+Daigorou-Tools: https://daigorou-addon.github.io/daigorou-tools/
