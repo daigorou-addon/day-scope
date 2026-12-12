@@ -103,6 +103,10 @@ def clean_text(text):
         if re.match(r"(?i)(file|image|ファイル|画像|category|カテゴリ)\s*:", inner):
             return ""
         parts = inner.split("|")
+        # 他言語版へのリンク [[:en:Foo]] は表示文が無ければ丸ごと落とす
+        # （そのまま残すと「（:en:Foo）」が本文に出てしまう）
+        if re.match(r":?[a-z]{2,3}(?:-[a-z]+)?:", parts[0]):
+            return parts[-1] if len(parts) > 1 else ""
         return parts[-1] if len(parts) > 1 else parts[0]
 
     # 入れ子のリンク（ファイル画像のキャプション内リンクなど）は、内側から順に外す
@@ -116,7 +120,15 @@ def clean_text(text):
     t = t.replace("'''", "").replace("''", "")
     t = re.sub(r"<[^>]+>", "", t)
     t = t.replace("&nbsp;", " ")
+    # 英語記事名だけの括弧（[[1985_Zona_Rosa_attacks]] のような残り）は落とす。
+    # fromis_9 のような実名を消さないよう、アンダースコア2つ以上か年始まりに限る
+    t = re.sub(r"\s*[（\(](?:\d{4}_[A-Za-z0-9_\-]+|[A-Za-z0-9]+(?:_[A-Za-z0-9\-]+){2,}|[A-Z][A-Za-z]+_[A-Za-z]+-[A-Za-z\-]+)[）\)]", "", t)
     t = re.sub(r"[（\(]\s*[）\)]", "", t)
+    t = re.sub(r"\s+:\s+", ": ", t)
+    # 括弧を落とした跡に残る「封筒 の特許」のような空白を詰める
+    # （記念日の「名前 説明」の区切り空白を消さないよう、他言語リンクがあった文だけ）
+    if re.search(r"\[\[:?[a-z]{2,3}:", text):
+        t = re.sub(r"(?<=[\u3040-\u30ff\u4e00-\u9fff])\s+(?=[はがをにのへともら])", "", t)
     t = re.sub(r"\s+", " ", t).strip()
     return t
 
