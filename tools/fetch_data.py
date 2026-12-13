@@ -17,6 +17,7 @@ data/m1.json 〜 data/m12.json（月ごとのデータ）を生成する。
 使い方: python3 tools/fetch_data.py
 """
 
+import html
 import json
 import re
 import sys
@@ -120,6 +121,8 @@ def clean_text(text):
     t = t.replace("'''", "").replace("''", "")
     t = re.sub(r"<[^>]+>", "", t)
     t = t.replace("&nbsp;", " ")
+    # &amp; などのHTMLエンティティを戻す（GOLF&amp;MIKE → GOLF&MIKE）
+    t = html.unescape(t)
     # 英語記事名だけの括弧（[[1985_Zona_Rosa_attacks]] のような残り）は落とす。
     # fromis_9 のような実名を消さないよう、アンダースコア2つ以上か年始まりに限る
     t = re.sub(r"\s*[（\(](?:\d{4}_[A-Za-z0-9_\-]+|[A-Za-z0-9]+(?:_[A-Za-z0-9\-]+){2,}|[A-Z][A-Za-z]+_[A-Za-z]+-[A-Za-z\-]+)[）\)]", "", t)
@@ -130,6 +133,25 @@ def clean_text(text):
     if re.search(r"\[\[:?[a-z]{2,3}:", text):
         t = re.sub(r"(?<=[\u3040-\u30ff\u4e00-\u9fff])\s+(?=[はがをにのへともら])", "", t)
     t = re.sub(r"\s+", " ", t).strip()
+    # 生没年の括弧表記を最頻形「（* 1934年）」「（+ 2023年）」に揃える
+    t = re.sub(r"[（\(]\s*[*＊]\s*(\d{1,4})\s*年\s*[）\)]", r"（* \1年）", t)
+    t = re.sub(r"[（\(]\s*[+＋]\s*(\d{1,4})\s*年\s*[）\)]", r"（+ \1年）", t)
+    # リンクやテンプレートを落とした跡の句読点の連続・先頭記号を掃除する
+    t = re.sub(r"。+", "。", t)
+    t = re.sub(r"、+", "、", t)
+    t = t.replace("、。", "。")
+    t = re.sub(r"^[、。・：:）)\s]+", "", t)
+    # 脚注番号の残り（「しゅっ[4]ぱつ[8]」など）を落とす
+    t = re.sub(r"\[\d+\]", "", t)
+    # 全角・半角が混ざった括弧を全角に揃える（「（DREAMCATCHER)」「(Ted Lapidus）」など）
+    t = re.sub(r"（([^（）()]*)\)", r"（\1）", t)
+    t = re.sub(r"\(([^（）()]*)）", r"（\1）", t)
+    t = t.replace("（（", "（")
+    # 末尾に開き括弧だけ残ったものは落とし、閉じ忘れは補う
+    t = re.sub(r"（\s*$", "", t)
+    diff = t.count("（") - t.count("）") - t.count(")")
+    if diff > 0 and not t.endswith("。"):
+        t += "）" * diff
     return t
 
 
@@ -215,8 +237,8 @@ def parse_events(texts):
     for t in texts:
         year, rest = parse_year_head(t)
         text = rest if year is not None else t
-        if not text.strip():
-            continue  # 本文が空の項目は載せない
+        if not text.strip() or re.fullmatch(r"[、。・：:\s]+", text):
+            continue  # 本文が空・記号だけの項目は載せない
         out.append({"year": year, "text": text})
     return out
 
@@ -231,7 +253,7 @@ def parse_births(texts):
         if m:
             death = int(m.group(1))
         text = rest if year is not None else t
-        if not text.strip():
+        if not text.strip() or re.fullmatch(r"[、。・：:\s]+", text):
             continue
         out.append({"year": year, "death": death, "text": text})
     return out
@@ -247,7 +269,7 @@ def parse_deaths(texts):
         if m:
             birth = int(m.group(1))
         text = rest if year is not None else t
-        if not text.strip():
+        if not text.strip() or re.fullmatch(r"[、。・：:\s]+", text):
             continue
         out.append({"year": year, "birth": birth, "text": text})
     return out
