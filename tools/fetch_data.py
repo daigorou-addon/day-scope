@@ -92,11 +92,106 @@ def strip_templates(text):
     return "".join(out)
 
 
+def expand_text_templates(text):
+    """表示文を持つテンプレートを表示文に置き換える。
+
+    {{仮リンク|表示名|en|English}} は日本語記事が無い項目への仮リンクで、
+    表示名が本文そのもの。これを丸ごと落とすと誕生日・忌日の名前や
+    出来事の題名が消えて「歌手」「『』が公開」のような項目になる。
+    enlink / lang 系 / ruby / Val も同じく表示文・数値を残す。
+    それ以外のテンプレートはそのまま返し、後段の strip_templates で落とす。
+    """
+    out = []
+    i = 0
+    while i < len(text):
+        if not text.startswith("{{", i):
+            out.append(text[i])
+            i += 1
+            continue
+        depth = 0
+        j = i
+        while j < len(text):
+            if text.startswith("{{", j):
+                depth += 1
+                j += 2
+            elif text.startswith("}}", j):
+                depth -= 1
+                j += 2
+                if depth == 0:
+                    break
+            else:
+                j += 1
+        if depth != 0:  # 閉じていないものはそのまま
+            out.append(text[i:])
+            break
+        inner = text[i + 2:j - 2]
+        # 最上位の | で引数を分ける（[[...|...]] や入れ子テンプレート内の | は除く）
+        args, buf, d_t, d_l, k = [], [], 0, 0, 0
+        while k < len(inner):
+            if inner.startswith("{{", k):
+                d_t += 1
+                buf.append("{{")
+                k += 2
+            elif inner.startswith("}}", k):
+                d_t -= 1
+                buf.append("}}")
+                k += 2
+            elif inner.startswith("[[", k):
+                d_l += 1
+                buf.append("[[")
+                k += 2
+            elif inner.startswith("]]", k):
+                d_l -= 1
+                buf.append("]]")
+                k += 2
+            elif inner[k] == "|" and d_t == 0 and d_l == 0:
+                args.append("".join(buf))
+                buf = []
+                k += 1
+            else:
+                buf.append(inner[k])
+                k += 1
+        args.append("".join(buf))
+        name = args[0].strip()
+        pos = [a for a in args[1:] if "=" not in a.split("[[")[0]]
+        named = {}
+        for a in args[1:]:
+            m = re.match(r"\s*([A-Za-z_-]+)\s*=(.*)$", a, re.S)
+            if m:
+                named[m.group(1)] = m.group(2).strip()
+        repl = None
+        if name == "仮リンク":
+            repl = named.get("label") or (pos[0].strip() if pos else "")
+        elif name == "enlink":
+            # {{enlink|記事名}} / {{enlink|記事名|表示名|es}} の両形
+            repl = (pos[1].strip() if len(pos) > 1 and pos[1].strip()
+                    else (pos[0].strip() if pos else ""))
+        elif name == "lang":
+            repl = pos[-1].strip() if pos else ""
+        elif name.startswith("lang-"):
+            repl = pos[0].strip() if pos else ""
+        elif name == "ruby":
+            repl = pos[0].strip() if pos else ""
+        elif name in ("Val", "val"):
+            unit = named.get("ul") or named.get("u") or ""
+            repl = ((pos[0].strip() if pos else "") +
+                    ((" " + unit) if unit else ""))
+        elif name == "Squote":
+            repl = pos[0].strip() if pos else ""
+        if repl is None:
+            out.append(text[i:j])
+        else:
+            out.append(expand_text_templates(repl))
+        i = j
+    return "".join(out)
+
+
 def clean_text(text):
     t = text
     t = re.sub(r"<!--.*?-->", "", t)
     t = re.sub(r"<ref[^>]*/>", "", t)
     t = re.sub(r"<ref[^>]*>.*?</ref>", "", t)
+    t = expand_text_templates(t)
     t = strip_templates(t)
 
     def link_repl(m):
@@ -121,12 +216,17 @@ def clean_text(text):
     t = t.replace("'''", "").replace("''", "")
     t = re.sub(r"<[^>]+>", "", t)
     t = t.replace("&nbsp;", " ")
+    # 半角の句読点・鉤括弧を全角に揃える
+    t = (t.replace("､", "、").replace("｡", "。")
+          .replace("｢", "「").replace("｣", "」"))
     # &amp; などのHTMLエンティティを戻す（GOLF&amp;MIKE → GOLF&MIKE）
     t = html.unescape(t)
     # 英語記事名だけの括弧（[[1985_Zona_Rosa_attacks]] のような残り）は落とす。
     # fromis_9 のような実名を消さないよう、アンダースコア2つ以上か年始まりに限る
     t = re.sub(r"\s*[（\(](?:\d{4}_[A-Za-z0-9_\-]+|[A-Za-z0-9]+(?:_[A-Za-z0-9\-]+){2,}|[A-Z][A-Za-z]+_[A-Za-z]+-[A-Za-z\-]+)[）\)]", "", t)
-    t = re.sub(r"[（\(]\s*[）\)]", "", t)
+    t = t.replace("（、", "（").replace("、）", "）")
+    # 国名テンプレートを落とした跡の「（・）」「（）」も落とす
+    t = re.sub(r"[（\(][\s・、]*[）\)]", "", t)
     t = re.sub(r"\s+:\s+", ": ", t)
     # 括弧を落とした跡に残る「封筒 の特許」のような空白を詰める
     # （記念日の「名前 説明」の区切り空白を消さないよう、他言語リンクがあった文だけ）
@@ -140,9 +240,12 @@ def clean_text(text):
     t = re.sub(r"。+", "。", t)
     t = re.sub(r"、+", "、", t)
     t = t.replace("、。", "。")
-    t = re.sub(r"^[、。・：:）)\s]+", "", t)
+    t = re.sub(r"^[、。・：:）)ｰ\s]+", "", t)
     # 脚注番号の残り（「しゅっ[4]ぱつ[8]」など）を落とす
     t = re.sub(r"\[\d+\]", "", t)
+    # 対応する開き括弧の無い「]」は Wikipedia 側の誤記なので落とす
+    if t.count("]") > t.count("["):
+        t = t.replace("]", "", t.count("]") - t.count("["))
     # 全角・半角が混ざった括弧を全角に揃える（「（DREAMCATCHER)」「(Ted Lapidus）」など）
     t = re.sub(r"（([^（）()]*)\)", r"（\1）", t)
     t = re.sub(r"\(([^（）()]*)）", r"（\1）", t)
@@ -213,7 +316,7 @@ def extract_items(wikitext):
 
 # 「YYYY年」。Wikipedia 側の表記ゆれ（「1970 - …」「2011円 - …」）も年として拾う
 YEAR_HEAD_RE = re.compile(r"^(紀元前)?\s*(\d{1,4})\s*(?:年|円(?=\s*[-–—])|(?=\s*[-–—]))")
-SEP_RE = re.compile(r"^[\s\-–—:：・,、]+")
+SEP_RE = re.compile(r"^[\s\-–—:：・,、ｰ）)]+")
 
 
 def parse_year_head(text):
@@ -237,7 +340,7 @@ def parse_events(texts):
     for t in texts:
         year, rest = parse_year_head(t)
         text = rest if year is not None else t
-        if not text.strip() or re.fullmatch(r"[、。・：:\s]+", text):
+        if not text.strip() or re.fullmatch(r"[、。・：:\s）)ｰ\-]+", text):
             continue  # 本文が空・記号だけの項目は載せない
         out.append({"year": year, "text": text})
     return out
@@ -253,7 +356,7 @@ def parse_births(texts):
         if m:
             death = int(m.group(1))
         text = rest if year is not None else t
-        if not text.strip() or re.fullmatch(r"[、。・：:\s]+", text):
+        if not text.strip() or re.fullmatch(r"[、。・：:\s）)ｰ\-]+", text):
             continue
         out.append({"year": year, "death": death, "text": text})
     return out
@@ -269,7 +372,7 @@ def parse_deaths(texts):
         if m:
             birth = int(m.group(1))
         text = rest if year is not None else t
-        if not text.strip() or re.fullmatch(r"[、。・：:\s]+", text):
+        if not text.strip() or re.fullmatch(r"[、。・：:\s）)ｰ\-]+", text):
             continue
         out.append({"year": year, "birth": birth, "text": text})
     return out
@@ -393,11 +496,21 @@ def main():
         for day in range(1, MONTH_DAYS[month - 1] + 1):
             title = f"{month}月{day}日"
             raw = extract_items(texts.get(title, ""))
+            # Wikipedia 側で同じ項目が重複していることがあるので、完全一致は1件に絞る
+            def dedupe(items):
+                seen, uniq = set(), []
+                for it in items:
+                    key = json.dumps(it, ensure_ascii=False, sort_keys=True)
+                    if key not in seen:
+                        seen.add(key)
+                        uniq.append(it)
+                return uniq
+
             days[f"{month}-{day}"] = {
-                "events": parse_events(raw["events"]),
-                "anniversaries": raw["anniversaries"],
-                "births": parse_births(raw["births"]),
-                "deaths": parse_deaths(raw["deaths"]),
+                "events": dedupe(parse_events(raw["events"])),
+                "anniversaries": dedupe(raw["anniversaries"]),
+                "births": dedupe(parse_births(raw["births"])),
+                "deaths": dedupe(parse_deaths(raw["deaths"])),
             }
 
     rokuyo = build_rokuyo()
