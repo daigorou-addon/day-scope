@@ -3,19 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="その日が何の記念日で、どんな出来事があり、誰が生まれて誰が亡くなった日か。366日すべての「今日は何の日」をまとめた個人運営のサイト。">
-<link rel="canonical" href="https://daigorou-addon.github.io/day-scope/">
-<meta property="og:type" content="website">
-<meta property="og:site_name" content="今日は何の日スコープ">
-<meta property="og:title" content="今日は何の日スコープ">
-<meta property="og:description" content="その日が何の記念日で、どんな出来事があり、誰が生まれて誰が亡くなった日か。366日すべての「今日は何の日」をまとめた個人運営のサイト。">
-<meta property="og:url" content="https://daigorou-addon.github.io/day-scope/">
-<meta property="og:image" content="https://daigorou-addon.github.io/day-scope/og-image.png">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta property="og:locale" content="ja_JP">
-<meta name="twitter:card" content="summary_large_image">
-<title>今日は何の日スコープ</title>
+<meta name="description" content="その日が何の記念日で、どんな出来事があり、誰が生まれて誰が亡くなった日か。366日すべての「今日は何の日」をまとめた個人運営のサイトです。日付を選んで、その日の記念日や歴史上の出来事を調べられます。">
+<title>今日は何の日スコープ | 記念日・出来事・誕生日</title>
 <script>(function(){var t="dark";try{t=localStorage.getItem("dayscope_theme")||"dark";}catch(e){}document.documentElement.setAttribute("data-theme",t);})();</script>
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
@@ -69,12 +58,11 @@
       <h2>この日の出来事</h2>
       <div class="card" id="eventsCard"><div class="empty">読み込み中…</div></div>
 
-      <div class="tabs" role="tablist">
-        <button type="button" role="tab" id="tabBirths" aria-selected="true">この日に生まれた人</button>
-        <button type="button" role="tab" id="tabDeaths" aria-selected="false">この日に亡くなった人</button>
-      </div>
+      <h2>この日に生まれた人</h2>
       <div class="card" id="birthsCard"><div class="empty">読み込み中…</div></div>
-      <div class="card" id="deathsCard" hidden><div class="empty">読み込み中…</div></div>
+
+      <h2>この日に亡くなった人</h2>
+      <div class="card" id="deathsCard"><div class="empty">読み込み中…</div></div>
     </div>
   </div>
   </div>
@@ -91,6 +79,5 @@
   </div>
 </footer>
 <script src="assets/app.js"></script>
-<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "6a339323ff21419cac1e2be581c12be9"}'></script><!-- End Cloudflare Web Analytics -->
 </body>
 </html>
