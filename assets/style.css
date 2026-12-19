@@ -186,3 +186,16 @@ footer.site a { color: #ffd75e; }
   .tabs { gap: 6px; }
   .tabs button { font-size: 13px; padding: 8px 2px; }
 }
+
+/* 上に戻るボタン */
+#backToTopBtn {
+  position: fixed; right: 18px; bottom: calc(18px + env(safe-area-inset-bottom));
+  width: 52px; height: 52px; border-radius: 50%;
+  border: 1px solid var(--accent); background: var(--card); color: var(--accent);
+  font-family: inherit; font-size: 22px; line-height: 1;
+  cursor: pointer; z-index: 50; box-shadow: 0 4px 16px rgba(0,0,0,.35);
+  opacity: 0; visibility: hidden; pointer-events: none;
+  transition: opacity .25s, visibility .25s;
+}
+#backToTopBtn.show { opacity: 1; visibility: visible; pointer-events: auto; }
+#backToTopBtn:hover { background: var(--chip); }
