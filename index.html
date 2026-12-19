@@ -92,5 +92,17 @@
 </footer>
 <script src="assets/app.js"></script>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "6a339323ff21419cac1e2be581c12be9"}'></script><!-- End Cloudflare Web Analytics -->
+<button id="backToTopBtn" type="button" title="上に戻る" aria-label="上に戻る">↑</button>
+<script>
+/* 上に戻るボタン: スクロールしたら右下に現れる */
+(function(){
+  var btn=document.getElementById("backToTopBtn");
+  if(!btn)return;
+  function onScroll(){btn.classList.toggle("show",window.scrollY>400);}
+  window.addEventListener("scroll",onScroll,{passive:true});
+  onScroll();
+  btn.addEventListener("click",function(){window.scrollTo({top:0,behavior:"smooth"});});
+})();
+</script>
 </body>
 </html>
