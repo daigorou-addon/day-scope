@@ -42,32 +42,52 @@ SECTION_MAP = {
 ROKUYO_NAMES = ["大安", "赤口", "先勝", "友引", "先負", "仏滅"]
 
 
-def api_get(params):
+def api_get(params, retries=5):
     qs = urllib.parse.urlencode(params)
     req = urllib.request.Request(API + "?" + qs, headers={"User-Agent": UA})
-    with urllib.request.urlopen(req, timeout=60) as r:
-        return json.loads(r.read().decode("utf-8"))
+    for attempt in range(retries):
+        wait = 5 * (attempt + 1)
+        try:
+            with urllib.request.urlopen(req, timeout=60) as r:
+                data = json.loads(r.read().decode("utf-8"))
+            if "error" not in data:
+                return data
+            reason = data["error"]
+        except (OSError, ValueError) as e:
+            reason = e
+            if getattr(e, "code", None) == 429:   # アクセス制限
+                value = (e.headers.get("Retry-After") or "").strip() if e.headers else ""
+                wait = min(int(value), 300) if value.isdigit() else 60
+        if attempt < retries - 1:
+            print(f"再試行します（{wait}秒後）: {reason}", file=sys.stderr)
+            time.sleep(wait)
+    raise RuntimeError(f"Wikipedia API の取得に失敗しました: {reason}")
 
 
 def fetch_wikitexts(titles):
     """タイトル一覧のウィキテキストを {title: wikitext} で返す（50件ずつ）。"""
     out = {}
     for i in range(0, len(titles), 50):
-        batch = titles[i:i + 50]
-        data = api_get({
+        params = {
             "action": "query",
             "prop": "revisions",
             "rvprop": "content",
             "rvslots": "main",
-            "titles": "|".join(batch),
+            "titles": "|".join(titles[i:i + 50]),
             "format": "json",
             "formatversion": "2",
-        })
-        for page in data.get("query", {}).get("pages", []):
-            revs = page.get("revisions") or []
-            if revs:
-                out[page["title"]] = revs[0]["slots"]["main"]["content"]
-        time.sleep(0.3)
+        }
+        cont = {}
+        while True:   # 大きすぎる応答は分割されるので、続きを取り切る
+            data = api_get({**params, **cont})
+            for page in data.get("query", {}).get("pages", []):
+                revs = page.get("revisions") or []
+                if revs:
+                    out[page["title"]] = revs[0]["slots"]["main"]["content"]
+            time.sleep(0.5)
+            cont = data.get("continue")
+            if not cont:
+                break
     return out
 
 
@@ -480,6 +500,22 @@ def write_rokuyo(rokuyo, rk_dir):
             f.unlink()
 
 
+def check_days(days, data_dir):
+    """空の欄がある日や、前回から2割を超える減少があれば保存せず失敗させる。"""
+    keys = ("events", "anniversaries", "births", "deaths")
+    empty = [f"{d} {k}" for d, v in days.items() for k in keys if not v[k]]
+    if empty:
+        raise SystemExit(f"空の欄があるため保存しません: {empty[:10]}")
+    old = {}
+    for f in data_dir.glob("m*.json"):
+        old.update(json.loads(f.read_text(encoding="utf-8")))
+    for k in keys:
+        before = sum(len(v.get(k, [])) for v in old.values())
+        after = sum(len(v[k]) for v in days.values())
+        if after < before * 0.8:
+            raise SystemExit(f"{k} が {before} 件から {after} 件に減ったため保存しません")
+
+
 def main():
     titles = []
     for month in range(1, 13):
@@ -489,7 +525,7 @@ def main():
     texts = fetch_wikitexts(titles)
     missing = [t for t in titles if t not in texts]
     if missing:
-        print(f"取得できなかったページ: {missing}", file=sys.stderr)
+        raise SystemExit(f"取得できなかったページがあるため保存しません: {missing[:10]}")
 
     days = {}
     for month in range(1, 13):
@@ -516,6 +552,7 @@ def main():
     rokuyo = build_rokuyo()
 
     data_dir = ROOT / "data"
+    check_days(days, data_dir)
     data_dir.mkdir(parents=True, exist_ok=True)
     # 表示は1日分だけなので、月ごとのファイルに分けて必要な月だけ読み込めるようにする
     for month in range(1, 13):
